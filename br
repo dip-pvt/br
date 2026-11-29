@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+
+base_url="https://duckduckgo.com/?q="
+incognito=""
+
+while getopts ":ygis" opt; do
+  case "$opt" in
+    y) base_url="https://www.youtube.com/results?search_query=" ;;
+    g) base_url="https://www.google.com/search?q=" ;;
+    s) base_url="https://www.google.com/search?udm=50&q=" ;;
+    i) incognito="--incognito" ;;
+    \?)
+      echo "Invalid option: -$OPTARG" >&2
+      echo "Usage: $0 [-i] [-g | -y | -s] <query>" >&2
+      exit 1
+      ;;
+  esac
+done
+
+shift $((OPTIND - 1))
+
+if [ $# -eq 0 ]; then
+  echo "Usage: $0 [-i] [-g | -y | -s] <query>" >&2
+  exit 1
+fi
+
+query="$*"
+encoded_query=$(python3 -c "import urllib.parse, sys; print(urllib.parse.quote_plus(sys.argv[1]))" "$query")
+target_url="${base_url}${encoded_query}"
+
+flatpak run com.brave.Browser $incognito "$target_url" >/dev/null 2>&1 &
+disown
